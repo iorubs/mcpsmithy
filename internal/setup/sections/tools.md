@@ -10,6 +10,14 @@ Every tool requires a `template:` field; a Go `text/template`
 string. Templates can call built-in functions and access the project context via `{{ .mcpsmithy }}`. Params and options are accessible as `{{ .paramName }}`.
 
 
+### Read-Only Hint
+
+Tools are advertised to the client as read-only (MCP `readOnlyHint`)
+unless their template calls `http_post` or `http_put`. Set
+`readOnly: true` on POST-based tools that only query (search APIs,
+GraphQL queries), and `readOnly: false` on a GET endpoint with side
+effects.
+
 ### Let Descriptions Teach
 
 Tool descriptions appear in `tools/list`; the agent reads them

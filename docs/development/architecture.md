@@ -13,9 +13,10 @@ AI coding assistants can discover and invoke them.
 1. **Zero per-project code.** All behaviour is declared in YAML.
 2. **Minimal dependencies**; stdlib-first; keep external modules
    to the bare minimum to reduce supply-chain risk and keep builds fast.
-3. **Security by default.** Read-only by design, sandbox path
-   validation, output caps. No shell execution; all tools are
-   inherently read-only.
+3. **Security by default.** Sandbox path validation, output caps,
+   no shell execution, no local writes. Only `http_post`/`http_put`
+   tools can change (remote) state, and they are advertised to
+   clients without the MCP `readOnlyHint`.
 4. **Everything internal.** Protocol types, config, engine, server
    all live under `internal/`. There is no public Go API; this is a
    standalone binary.
