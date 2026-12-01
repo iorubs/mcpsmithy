@@ -265,6 +265,29 @@ type Tool struct {
 	LogParams *bool `yaml:"log_params,omitempty"`
 	// Maximum output size for this tool in KB. Defaults to 1024 (1 MB).
 	MaxOutputKB int `yaml:"maxOutputKB,omitempty" mcpsmithy:"default=1024,min=1"`
+	// Overrides whether the tool is advertised to clients as read-only (MCP readOnlyHint).
+	// When unset, a tool is read-only unless its template calls http_post or http_put.
+	// Set true for POST-based queries (search APIs, GraphQL) that change nothing;
+	// set false for a GET endpoint with side effects.
+	ReadOnly *bool `yaml:"readOnly,omitempty"`
+}
+
+// IsReadOnly reports whether the tool should be advertised as read-only.
+// An explicit ReadOnly setting wins; otherwise the tool is read-only unless
+// its template calls a built-in that can change remote state.
+func (t Tool) IsReadOnly() bool {
+	if t.ReadOnly != nil {
+		return *t.ReadOnly
+	}
+	return !callsMutatingBuiltin(string(t.Template))
+}
+
+// callsMutatingBuiltin reports whether tpl references http_post or http_put.
+// A substring match can over-report (e.g. the name inside a string literal),
+// which only errs toward marking a tool as not read-only.
+func callsMutatingBuiltin(tpl string) bool {
+	return strings.Contains(tpl, string(BuiltinFuncHTTPPost)) ||
+		strings.Contains(tpl, string(BuiltinFuncHTTPPut))
 }
 
 // Validate performs a dry-run execution of the tool's template against a

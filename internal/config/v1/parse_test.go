@@ -150,6 +150,7 @@ tools:
   t1:
     description: d
     template: test
+    readOnly: false
 `,
 			want: &Config{
 				Version: "1",
@@ -185,6 +186,7 @@ tools:
 						Description: "d",
 						Template:    "test",
 						MaxOutputKB: 1024,
+						ReadOnly:    new(false),
 					},
 				},
 			},

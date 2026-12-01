@@ -3,8 +3,9 @@
 ## Threat Model
 
 mcpsmithy reads files and renders templates on behalf of an AI
-assistant. All tools are read-only by design; there is no
-shell execution. The primary risks are:
+assistant. There is no shell execution, and tools cannot modify
+local files. Tools whose templates call `http_post` or `http_put`
+can change remote state. The primary risks are:
 
 1. **Path traversal.** AI requests a file outside the project
 2. **Resource exhaustion.** Unbounded output from large file reads
@@ -28,10 +29,16 @@ All file operations go through the sandbox. It:
 - **HTTP body:** `http_get` caps the raw response body at 10 MB before template rendering, preventing OOM from large HTTP responses regardless of the tool output limit.
 - Truncated output includes a `... (truncated at NKB)` marker
 
-### Read-Only by Design
+### No Local Mutation
 
-All tools are inherently read-only. There is no shell execution in tool
-handlers; the AI can discover and read project content but never mutate it.
+There is no shell execution in tool handlers, and no built-in function
+writes local files; the AI can discover and read project content but
+never mutate it. The only built-ins with side effects are `http_post` and
+`http_put`, which reach remote APIs (restrict hosts with `urlAllowList`).
+
+Each tool is advertised to MCP clients with a `readOnlyHint` annotation.
+It is `true` unless the template calls `http_post` or `http_put`; the
+tool's `readOnly` field overrides this inference.
 
 > **Note:** `exec.CommandContext` is used for git clone during source fetching. This is not AI-triggerable;
 > fetching runs at server startup only. HTTP sources fetch over pure

@@ -128,6 +128,7 @@ func (s *Server) registerToolsLocked(eng Engine) {
 			Name:        name,
 			Description: desc,
 			InputSchema: buildJSONSchema(t.Params),
+			Annotations: &mcp.ToolAnnotations{ReadOnlyHint: t.IsReadOnly()},
 		}
 		s.mcp.AddTool(tool, s.handlerFor(name, t))
 		s.registered[name] = struct{}{}

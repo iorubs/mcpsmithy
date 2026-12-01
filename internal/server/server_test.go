@@ -22,6 +22,10 @@ func newTestEngine(t *testing.T) *tools.Engine {
 				Description: "echoes input",
 				Template:    "hello world",
 			},
+			"post_tool": {
+				Description: "posts input",
+				Template:    `{{ http_post "https://example.invalid" "{}" }}`,
+			},
 		},
 	}
 	eng, err := tools.New(context.Background(), cfg, t.TempDir(), nil)
@@ -80,8 +84,18 @@ func TestToolsListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list tools: %v", err)
 	}
-	if len(list.Tools) != 1 || list.Tools[0].Name != "echo_tool" {
+	byName := map[string]*mcp.Tool{}
+	for _, tool := range list.Tools {
+		byName[tool.Name] = tool
+	}
+	if len(byName) != 2 || byName["echo_tool"] == nil || byName["post_tool"] == nil {
 		t.Fatalf("unexpected tools: %+v", list.Tools)
+	}
+	if a := byName["echo_tool"].Annotations; a == nil || !a.ReadOnlyHint {
+		t.Errorf("echo_tool annotations = %+v, want readOnlyHint true", a)
+	}
+	if a := byName["post_tool"].Annotations; a == nil || a.ReadOnlyHint {
+		t.Errorf("post_tool annotations = %+v, want readOnlyHint false", a)
 	}
 
 	out, err := cs.CallTool(context.Background(), &mcp.CallToolParams{
